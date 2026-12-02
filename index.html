@@ -14,8 +14,8 @@
   header input{width:150px}
   header button{cursor:pointer;font-weight:700}
   header button.ara{background:#38bdf8;color:#10142a}
-  .grid{display:grid;grid-template-columns:340px 440px 400px;gap:16px;max-width:1220px;margin:0 auto}
-  .hero{grid-row:1}
+  .grid{display:grid;grid-template-columns:260px 1fr 400px;gap:16px;max-width:1220px;margin:0 auto}
+  .hero{grid-row:1;max-width:260px}
   .col2{display:flex;flex-direction:column;gap:12px}
   .temp{grid-column:1/3;background:var(--card);border-radius:22px;overflow:hidden}
   .mapcol{grid-column:3;grid-row:1/3;background:var(--card);border-radius:22px;padding:0 0 10px;align-self:start}
@@ -36,10 +36,35 @@
   .hint{font-size:11px;color:var(--sub);text-align:center}
   #alt{max-width:1220px;margin:10px auto 0;font-size:11px;color:var(--sub)}
   .ilce{cursor:pointer}
+  .banner{max-width:1220px;margin:0 auto 10px;border-radius:18px;padding:12px 18px;display:flex;align-items:center;justify-content:center;gap:18px;text-align:center;font-weight:800;color:#fff}
+  .banner[hidden]{display:none}
+  .banner .em{font-size:36px;display:inline-block;animation:spin 1.6s linear infinite}
+  .banner .bs{font-size:28px;letter-spacing:1px;display:inline-block;animation:sallan .6s ease-in-out infinite alternate}
+  .banner .al{font-size:14px;margin-top:2px;font-weight:600}
+  #aidat{background:linear-gradient(90deg,#ff0000,#ff8c00,#ffe600,#00c800,#00b4ff,#4b3cff,#b000ff,#ff0000);background-size:300% 100%;animation:gokkusagi 3s linear infinite;box-shadow:0 0 26px rgba(255,255,255,.35)}
+  #aidat .bs,#aidat .al{text-shadow:0 0 3px #000,0 0 6px #000,2px 2px 0 #000;color:#fff}
+  #dolu{animation:doluYan .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes sallan{from{transform:rotate(-4deg) scale(1)}to{transform:rotate(4deg) scale(1.07)}}
+  @keyframes gokkusagi{to{background-position:300% 0}}
+  @keyframes doluYan{0%,49%{background:#0ea5e9;box-shadow:0 0 24px #7dd3fc}50%,100%{background:#082f49;box-shadow:0 0 4px #082f49}}
+  #hafta{max-width:1220px;margin:14px auto 6px;background:var(--card);border-radius:22px;padding:14px 16px}
+  #hafta:empty{display:none}
+  #hafta h3{margin:0 0 10px 4px;font-size:14px}
+  .gunler{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .gun{border-radius:14px;padding:10px 4px;text-align:center}
+  .gun small{display:block;font-size:12px;font-weight:700;text-transform:uppercase}
+  .gun .e{font-size:26px;line-height:1.4}
+  .gun b{display:block;font-size:22px}
+  .gun span{display:block;font-size:12px;margin-top:2px}
+  .gun i{display:block;font-size:10px;font-style:normal;margin-top:4px;opacity:.85}
+  @media(max-width:700px){.gunler{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:1250px){.grid{grid-template-columns:1fr}.temp,.mapcol{grid-column:1;grid-row:auto}}
 </style>
 </head>
 <body>
+<div class="banner" id="aidat" hidden><span class="em">💸</span><div><div class="bs">AİDAT UNUTMA!</div><div class="al" id="aidatAlt"></div></div><span class="em">💸</span></div>
+<div class="banner" id="dolu" hidden><span class="em">🧊</span><div><div class="bs">DOLU İHTİMALİ!</div><div class="al" id="doluAlt"></div></div><span class="em">🧊</span></div>
 <header>
   <h1>☔ YAĞMUR PANOSU</h1>
   <select id="ilce"><option>Bölge seç</option></select>
@@ -62,6 +87,7 @@
   <div class="temp" id="temp"></div>
 </div>
 <div id="alt"></div>
+<div id="hafta"></div>
 
 <script>
 // ------------------------------------------------------------ ayarlar
@@ -94,7 +120,7 @@ for(const k in ILCELER) ILCE_ARAMA[duz(k)]=[ILCELER[k][0],ILCELER[k][1],k+", İs
 
 // ------------------------------------------------------------ yardımcılar
 const d={sehir:"…",c:null,saatler:[],bugun:[],simdi:0,bolge:{},haritaSaat:0,yanip:false,uyari:null};
-let konum=null,zamanlayici=null,sonUyari=null;
+let konum=null,zamanlayici=null,sonUyari=null,sonDolu=null;
 const $=id=>document.getElementById(id);
 
 function mix(a,b,t){
@@ -136,7 +162,8 @@ async function sehirBul(ad){
 }
 const havaAl=(lat,lon)=>getir(FORECAST,{latitude:lat,longitude:lon,
   current:"temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day",
-  hourly:"precipitation_probability,precipitation,weather_code,temperature_2m",forecast_days:3,timezone:"auto"});
+  hourly:"precipitation_probability,precipitation,weather_code,temperature_2m",
+  daily:"weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",forecast_days:7,timezone:"auto"});
 
 async function bolgeAl(){
   const adlar=Object.keys(ILCELER);
@@ -150,7 +177,7 @@ function saatlik(v,n=SAAT_SAYISI){
   const simdi=v.current.time.slice(0,13)+":00", h=v.hourly, out=[];
   for(let i=0;i<h.time.length;i++){
     if(h.time[i]<simdi)continue;
-    out.push({t:h.time[i],h:h.time[i].slice(11,13),p:h.precipitation_probability[i]||0,mm:h.precipitation[i]||0,kod:h.weather_code[i]});
+    out.push({t:h.time[i],h:h.time[i].slice(11,13),p:h.precipitation_probability[i]||0,mm:h.precipitation[i]||0,kod:h.weather_code[i],temp:h.temperature_2m?h.temperature_2m[i]:null});
     if(out.length>=n)break;
   }
   return out;
@@ -178,6 +205,32 @@ function uyariHesapla(c,saatler){
     alt:`İlk yağış ${ilk.h}:00 • en yüksek %${enYuksek} • ~${top.toFixed(1)} mm`,anahtar:ilk.t};}
   return{baslik:"Yağmur yok",emoji:"☀️",renk:"#10b981",yazi:"#ffffff",panik:false,
     alt:`Önümüzdeki ${SAAT_SAYISI} saat sakin`,anahtar:null};
+}
+
+function doluHesapla(v){
+  const s=saatlik(v,24).filter(x=>DOLU.has(x.kod));
+  return s.length?{ilk:s[0]}:null;
+}
+function cizDolu(){
+  const el=$("dolu"), z=d.dolu;
+  if(!z){el.hidden=true;return;}
+  const yarin=z.ilk.t.slice(0,10)!==d.c.time.slice(0,10)?"yarın ":"";
+  $("doluAlt").textContent=`${yarin}${z.ilk.h}:00 civarı • arabayı ört, içeride kal, camlardan uzak dur`;
+  el.hidden=false;
+}
+function aidatKontrol(){
+  const g=new Date().getDate(), el=$("aidat");
+  if(g===1||g===2){ $("aidatAlt").textContent=`Bugün ayın ${g}'${g===1?"i":"si"} • aidat ödemesi var`; el.hidden=false; }
+  else el.hidden=true;
+}
+function cizHafta(){
+  const g=d.gunluk; if(!g){$("hafta").innerHTML="";return;}
+  const k=g.time.map((t,i)=>{
+    const ad=i===0?"Bugün":new Date(t+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"long"});
+    const kod=g.weather_code[i], [bg,fg,em]=tema(kod,true), yp=g.precipitation_probability_max[i];
+    return `<div class="gun" style="background:${bg};color:${fg}"><small>${ad}</small><div class="e">${em}</div><b>${Math.round(g.temperature_2m_max[i])}°</b><span>${HAVA[kod]||"—"}</span><i>min ${Math.round(g.temperature_2m_min[i])}° • yağış ${yp==null?"–":"%"+yp}</i></div>`;
+  }).join("");
+  $("hafta").innerHTML=`<h3>📅 1 haftalık hava özeti</h3><div class="gunler">${k}</div>`;
 }
 
 // ------------------------------------------------------------ çizimler
@@ -211,51 +264,37 @@ function cizSaat(){
 }
 function cizSicaklik(){
   const v=d.bugun; if(!v.length){$("temp").innerHTML="";return;}
-  const mob=window.innerWidth<=1250, tel=window.innerWidth<=600;
-  // telefonda: dar ve yüksek çizim + büyük yazılar (ekranda ~2x büyük görünür)
-  const W=tel?400:(mob?600:TEMP_W), H=tel?340:(mob?260:TEMP_H);
-  const f=tel?1.55:(mob?1.2:1), adim=tel?3:2;
-  const de=v.map(x=>x[1]);
+  const W=TEMP_W,H=TEMP_H, de=v.map(x=>x[1]);
   const ort=de.reduce((a,b)=>a+b,0)/de.length, mn=Math.min(...de), mx=Math.max(...de);
-  const sol=tel?30:34, sag=W-(tel?22:26), ust=tel?128:74*(mob?1.1:1), alt=H-(tel?40:34);
-  const ar=Math.max(mx-mn,4), a0=mn-ar*.2, u0=mx+ar*.25;
+  const sol=34,sag=W-26,ust=74,alt=H-34, ar=Math.max(mx-mn,4), a0=mn-ar*.2, u0=mx+ar*.25;
   const xy=(h,t)=>[sol+h*(sag-sol)/23, alt-(t-a0)/(u0-a0)*(alt-ust)];
   const pts=v.map(([h,t])=>xy(h,t));
   let s=`<svg viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">
-  <text x="18" y="${tel?32:25}" font-size="${15*f}" font-weight="700" fill="${TXT}">🌡️ Bugün saatlik sıcaklık</text>`;
-  const kutular=[["ORT",ort.toFixed(1)+"°","#facc15"],["MİN",Math.round(mn)+"°","#38bdf8"],["MAX",Math.round(mx)+"°","#fb7185"]];
-  if(tel){
-    const bw=(W-36-16)/3, by=48, bh=44;
-    kutular.forEach((k,i)=>{const x=18+i*(bw+8);
-      s+=`<rect x="${x}" y="${by}" width="${bw}" height="${bh}" rx="14" fill="${CARD2}"/>
-      <text x="${x+bw/2}" y="${by+15}" font-size="11" font-weight="700" fill="${SUB}" text-anchor="middle">${k[0]}</text>
-      <text x="${x+bw/2}" y="${by+36}" font-size="22" font-weight="700" fill="${k[2]}" text-anchor="middle">${k[1]}</text>`;});
-  } else {
-    kutular.forEach((k,i)=>{const x=W-20-(2-i)*92;
-      s+=`<rect x="${x-84}" y="8" width="84" height="26" rx="12" fill="${CARD2}"/>
-      <text x="${x-72}" y="25" font-size="9" font-weight="700" fill="${SUB}">${k[0]}</text>
-      <text x="${x-10}" y="26" font-size="15" font-weight="700" fill="${k[2]}" text-anchor="end">${k[1]}</text>`;});
-  }
+  <text x="18" y="25" font-size="15" font-weight="700" fill="${TXT}">🌡️ Bugün saatlik sıcaklık</text>`;
+  [["ORT",ort.toFixed(1)+"°","#facc15"],["MİN",Math.round(mn)+"°","#38bdf8"],["MAX",Math.round(mx)+"°","#fb7185"]].forEach((k,i)=>{
+    const x=W-20-(2-i)*92;
+    s+=`<rect x="${x-84}" y="8" width="84" height="26" rx="12" fill="${CARD2}"/>
+    <text x="${x-72}" y="25" font-size="9" font-weight="700" fill="${SUB}">${k[0]}</text>
+    <text x="${x-10}" y="26" font-size="15" font-weight="700" fill="${k[2]}" text-anchor="end">${k[1]}</text>`;});
   for(let k=0;k<4;k++){const y=ust+k*(alt-ust)/3; s+=`<line x1="${sol}" y1="${y}" x2="${sag}" y2="${y}" stroke="${CARD2}"/>`;}
   const yol=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
   s+=`<path d="${yol} L${pts[pts.length-1][0]} ${alt} L${pts[0][0]} ${alt}Z" fill="${mix("#38bdf8",CARD,.82)}"/>
-  <path d="${yol}" fill="none" stroke="#38bdf8" stroke-width="${3*(tel?1.4:1)}" stroke-linejoin="round"/>`;
+  <path d="${yol}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round"/>`;
   const ya=xy(0,ort)[1];
   s+=`<line x1="${sol}" y1="${ya}" x2="${sag}" y2="${ya}" stroke="#facc15" stroke-dasharray="6 4"/>
-  <text x="${sag}" y="${ya-6}" font-size="${11*f}" font-weight="700" fill="#facc15" text-anchor="end">ort ${ort.toFixed(1)}°</text>`;
+  <text x="${sag}" y="${ya-6}" font-size="11" font-weight="700" fill="#facc15" text-anchor="end">ort ${ort.toFixed(1)}°</text>`;
   v.forEach(([h,t],i)=>{
     const [x,y]=pts[i]; if(h===d.simdi)return;
-    s+=`<circle cx="${x}" cy="${y}" r="${3.5*(tel?1.4:1)}" fill="${sicaklikRengi(t)}" stroke="${CARD}"/>`;
-    if(h%adim===0)s+=`<text x="${x}" y="${y-9*(tel?1.3:1)}" font-size="${11*f}" font-weight="700" fill="${TXT}" text-anchor="middle">${Math.round(t)}°</text>
-      <text x="${x}" y="${alt+19*(tel?1.1:1)}" font-size="${11*f}" fill="${SUB}" text-anchor="middle">${String(h).padStart(2,"0")}</text>`;});
+    s+=`<circle cx="${x}" cy="${y}" r="3.5" fill="${sicaklikRengi(t)}" stroke="${CARD}"/>`;
+    if(h%2===0)s+=`<text x="${x}" y="${y-9}" font-size="11" font-weight="700" fill="${TXT}" text-anchor="middle">${Math.round(t)}°</text>
+      <text x="${x}" y="${alt+19}" font-size="11" fill="${SUB}" text-anchor="middle">${String(h).padStart(2,"0")}</text>`;});
   v.forEach(([h,t],i)=>{ if(h!==d.simdi)return; const [x,y]=pts[i];
-    const bw=76*f, bh=22*f, bx=Math.min(Math.max(x-bw/2,4),W-bw-4);
     s+=`<line x1="${x}" y1="${ust-8}" x2="${x}" y2="${alt}" stroke="#fb7185" stroke-dasharray="3 4"/>
-    <circle cx="${x}" cy="${y}" r="${9*(tel?1.3:1)}" fill="${CARD}" stroke="#fb7185" stroke-width="2"/>
-    <circle cx="${x}" cy="${y}" r="${5*(tel?1.3:1)}" fill="${sicaklikRengi(t)}"/>
-    <rect x="${bx}" y="${y-bh-16}" width="${bw}" height="${bh}" rx="${10*f}" fill="#fb7185"/>
-    <text x="${bx+bw/2}" y="${y-16-bh/2+4*f}" font-size="${11*f}" font-weight="700" fill="#fff" text-anchor="middle">şimdi ${Math.round(t)}°</text>
-    <text x="${x}" y="${alt+19*(tel?1.1:1)}" font-size="${11*f}" font-weight="700" fill="#fb7185" text-anchor="middle">${String(h).padStart(2,"0")}</text>`;});
+    <circle cx="${x}" cy="${y}" r="9" fill="${CARD}" stroke="#fb7185" stroke-width="2"/>
+    <circle cx="${x}" cy="${y}" r="5" fill="${sicaklikRengi(t)}"/>
+    <rect x="${x-38}" y="${y-38}" width="76" height="22" rx="10" fill="#fb7185"/>
+    <text x="${x}" y="${y-23}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">şimdi ${Math.round(t)}°</text>
+    <text x="${x}" y="${alt+19}" font-size="11" font-weight="700" fill="#fb7185" text-anchor="middle">${String(h).padStart(2,"0")}</text>`;});
   $("temp").innerHTML=s+"</svg>";
 }
 const nokta=(lat,lon)=>[22+(lon-LON_SOL)/(LON_SAG-LON_SOL)*(MAP_W-44), 56+(LAT_UST-lat)/(LAT_UST-LAT_ALT)*(MAP_H-84)];
@@ -289,7 +328,7 @@ function cizHarita(){
 }
 function hata(mesaj){
   d.uyari={baslik:"Hava durumu alınamadı",alt:mesaj,renk:"#fb923c",yazi:"#10142a",emoji:"⚠️",panik:false,anahtar:null};
-  ["hero","temp","tiles"].forEach(k=>$(k).innerHTML=""); cizUyari();
+  ["hero","temp","tiles","hafta"].forEach(k=>$(k).innerHTML=""); $("dolu").hidden=true; cizUyari();
 }
 
 // ------------------------------------------------------------ uyarı sesi / bildirim
@@ -308,7 +347,14 @@ document.addEventListener("click",sesAc,{once:true});
 function goster(sehir,v){
   d.sehir=sehir; d.c=v.current; d.saatler=saatlik(v); d.bugun=bugunSicaklik(v);
   d.simdi=+v.current.time.slice(11,13); d.uyari=uyariHesapla(d.c,d.saatler);
-  cizHero(); cizUyari(); cizSaat(); cizSicaklik(); cizHarita();
+  d.gunluk=v.daily; d.dolu=doluHesapla(v);
+  cizHero(); cizUyari(); cizSaat(); cizSicaklik(); cizHarita(); cizDolu(); cizHafta(); aidatKontrol();
+  const dk=d.dolu?"dolu"+d.dolu.ilk.t:null;
+  if(dk&&dk!==sonDolu){
+    bip();
+    if("Notification" in window&&Notification.permission==="granted")new Notification("DOLU İHTİMALİ!",{body:$("doluAlt").textContent});
+  }
+  sonDolu=dk;
   const a=d.uyari.anahtar;
   if(a&&a!==sonUyari){
     bip();
@@ -349,7 +395,7 @@ setInterval(()=>{
   if(sa.some(v=>v[d.haritaSaat]&&v[d.haritaSaat].p>=85))cizHarita();
 },500);
 
-let _w=innerWidth;addEventListener('resize',()=>{if((_w<=600)!==(innerWidth<=600)||(_w<=1250)!==(innerWidth<=1250)){_w=innerWidth;if(d.c)cizSicaklik();}});
+aidatKontrol(); setInterval(aidatKontrol,60000);
 cizHarita(); yenile(true);
 </script>
 </body>
