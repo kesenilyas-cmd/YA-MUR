@@ -48,6 +48,14 @@
   @keyframes sallan{from{transform:rotate(-4deg) scale(1)}to{transform:rotate(4deg) scale(1.07)}}
   @keyframes gokkusagi{to{background-position:300% 0}}
   @keyframes doluYan{0%,49%{background:#0ea5e9;box-shadow:0 0 24px #7dd3fc}50%,100%{background:#082f49;box-shadow:0 0 4px #082f49}}
+  .th{padding:12px 16px 0}
+  .th .bas{font-size:18px;font-weight:700}
+  .thc{display:flex;gap:8px;margin-top:10px}
+  .thc div{flex:1;background:var(--card2);border-radius:12px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center}
+  .thc small{font-size:12px;font-weight:700;color:var(--sub)}
+  .thc b{font-size:22px;font-weight:800}
+  .ts{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  .temp .ts svg{width:auto;max-width:none}
   #notlar{max-width:1220px;margin:14px auto 6px;background:var(--card);border-radius:22px;padding:14px 16px}
   #notlar h3{margin:0 0 10px 4px;font-size:14px}
   #notlar input{display:block;width:100%;font:inherit;font-size:15px;border:0;border-radius:10px;padding:10px 12px;background:var(--card2);color:var(--txt);margin-bottom:8px}
@@ -275,22 +283,17 @@ function cizSaat(){
 }
 function cizSicaklik(){
   const v=d.bugun; if(!v.length){$("temp").innerHTML="";return;}
-  const W=Math.max(300,Math.round($("temp").clientWidth||TEMP_W)), dar=W<560;
-  const fs=dar?15:13, H=dar?310:235, de=v.map(x=>x[1]);
+  const W0=Math.max(300,Math.round($("temp").clientWidth||TEMP_W)), dar=W0<560;
+  const SAATGEN=38, W=dar?SAATGEN*23+44:W0;
+  const fs=dar?17:13, H=dar?250:235, de=v.map(x=>x[1]);
   const ort=de.reduce((a,b)=>a+b,0)/de.length, mn=Math.min(...de), mx=Math.max(...de);
-  const sol=dar?26:36,sag=W-(dar?22:28),ust=dar?118:84,alt=H-(dar?42:38), ar=Math.max(mx-mn,4), a0=mn-ar*.2, u0=mx+ar*.25;
+  const sol=dar?22:36,sag=W-(dar?22:28),ust=dar?44:84,alt=H-(dar?44:38), ar=Math.max(mx-mn,4), a0=mn-ar*.2, u0=mx+ar*.25;
   const xy=(h,t)=>[sol+h*(sag-sol)/23, alt-(t-a0)/(u0-a0)*(alt-ust)];
   const pts=v.map(([h,t])=>xy(h,t));
-  let s=`<svg viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">
-  <text x="16" y="26" font-size="${dar?17:16}" font-weight="700" fill="${TXT}">🌡️ Bugün saatlik sıcaklık</text>`;
+  let s=`<svg ${dar?`width="${W}" height="${H}" `:""}viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">
+  ${dar?"":`<text x="16" y="26" font-size="16" font-weight="700" fill="${TXT}">🌡️ Bugün saatlik sıcaklık</text>`}`;
   const chips=[["ORT",ort.toFixed(1)+"°","#facc15"],["MİN",Math.round(mn)+"°","#38bdf8"],["MAX",Math.round(mx)+"°","#fb7185"]];
-  if(dar){
-    const cw=(W-32-16)/3;
-    chips.forEach((k,i)=>{ const x=16+i*(cw+8);
-      s+=`<rect x="${x}" y="42" width="${cw}" height="38" rx="12" fill="${CARD2}"/>
-      <text x="${x+10}" y="66" font-size="12" font-weight="700" fill="${SUB}">${k[0]}</text>
-      <text x="${x+cw-10}" y="68" font-size="20" font-weight="800" fill="${k[2]}" text-anchor="end">${k[1]}</text>`;});
-  }else{
+  if(!dar){
     chips.forEach((k,i)=>{ const x=W-20-(2-i)*104;
       s+=`<rect x="${x-96}" y="8" width="96" height="30" rx="13" fill="${CARD2}"/>
       <text x="${x-84}" y="27" font-size="11" font-weight="700" fill="${SUB}">${k[0]}</text>
@@ -302,22 +305,27 @@ function cizSicaklik(){
   <path d="${yol}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round"/>`;
   const ya=xy(0,ort)[1];
   s+=`<line x1="${sol}" y1="${ya}" x2="${sag}" y2="${ya}" stroke="#facc15" stroke-dasharray="6 4"/>
-  <text x="${sag}" y="${ya-6}" font-size="${fs}" font-weight="700" fill="#facc15" text-anchor="end">ort ${ort.toFixed(1)}°</text>`;
-  const adim=dar?3:2;
+  ${dar?"":`<text x="${sag}" y="${ya-6}" font-size="${fs}" font-weight="700" fill="#facc15" text-anchor="end">ort ${ort.toFixed(1)}°</text>`}`;
+  const adim=dar?1:2;
   v.forEach(([h,t],i)=>{
     const [x,y]=pts[i]; if(h===d.simdi)return;
     s+=`<circle cx="${x}" cy="${y}" r="${dar?3.5:4}" fill="${sicaklikRengi(t)}" stroke="${CARD}"/>`;
     if(h%adim===0)s+=`<text x="${x}" y="${y-10}" font-size="${fs+1}" font-weight="800" fill="${TXT}" text-anchor="middle">${Math.round(t)}°</text>
       <text x="${x}" y="${alt+fs+6}" font-size="${fs}" fill="${SUB}" text-anchor="middle">${String(h).padStart(2,"0")}</text>`;});
   v.forEach(([h,t],i)=>{ if(h!==d.simdi)return; const [x,y]=pts[i];
-    const bw=dar?100:92, bh=dar?28:26, bx=Math.min(Math.max(x-bw/2,4),W-bw-4);
+    const bw=dar?104:92, bh=dar?30:26, bx=Math.min(Math.max(x-bw/2,4),W-bw-4);
     s+=`<line x1="${x}" y1="${ust-8}" x2="${x}" y2="${alt}" stroke="#fb7185" stroke-dasharray="3 4"/>
     <circle cx="${x}" cy="${y}" r="9" fill="${CARD}" stroke="#fb7185" stroke-width="2"/>
     <circle cx="${x}" cy="${y}" r="5" fill="${sicaklikRengi(t)}"/>
     <rect x="${bx}" y="${y-bh-14}" width="${bw}" height="${bh}" rx="11" fill="#fb7185"/>
     <text x="${bx+bw/2}" y="${y-bh-14+bh/2+5}" font-size="${fs+1}" font-weight="800" fill="#fff" text-anchor="middle">şimdi ${Math.round(t)}°</text>
     <text x="${x}" y="${alt+fs+6}" font-size="${fs}" font-weight="800" fill="#fb7185" text-anchor="middle">${String(h).padStart(2,"0")}</text>`;});
-  $("temp").innerHTML=s+"</svg>";
+  if(!dar){ $("temp").innerHTML=s+"</svg>"; return; }
+  const th=`<div class="th"><div class="bas">🌡️ Bugün saatlik sıcaklık</div><div class="thc">`+
+    chips.map(k=>`<div><small>${k[0]}</small><b style="color:${k[2]}">${k[1]}</b></div>`).join("")+`</div></div>`;
+  $("temp").innerHTML=th+`<div class="ts" id="tsc">${s}</svg></div>`;
+  const sc=$("tsc"), xn=xy(d.simdi,0)[0];
+  sc.scrollLeft=Math.max(0,xn-sc.clientWidth/2);
 }
 let _rw=0;
 window.addEventListener("resize",()=>{ const w=$("temp").clientWidth; if(w&&w!==_rw){_rw=w; if(d&&d.bugun)cizSicaklik();} });
