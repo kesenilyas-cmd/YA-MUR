@@ -41,12 +41,13 @@
   .banner .em{font-size:36px;display:inline-block;animation:spin 1.6s linear infinite}
   .banner .bs{font-size:28px;letter-spacing:1px;display:inline-block;animation:sallan .6s ease-in-out infinite alternate}
   .banner .al{font-size:14px;margin-top:2px;font-weight:600}
-  #aidat{animation:aidatYan .8s linear infinite}
-  #don{animation:donYan .9s linear infinite}
+  #aidat{background:linear-gradient(90deg,#ff0000,#ff8c00,#ffe600,#00c800,#00b4ff,#4b3cff,#b000ff,#ff0000);background-size:300% 100%;animation:gokkusagi 3s linear infinite;box-shadow:0 0 26px rgba(255,255,255,.35)}
+  #aidat .bs,#aidat .al{text-shadow:0 0 3px #000,0 0 6px #000,2px 2px 0 #000;color:#fff}
+  #dolu{animation:doluYan .9s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   @keyframes sallan{from{transform:rotate(-4deg) scale(1)}to{transform:rotate(4deg) scale(1.07)}}
-  @keyframes aidatYan{0%,49%{background:#e11d1d;box-shadow:0 0 24px #ff4d4d}50%,100%{background:#6b0f0f;box-shadow:0 0 4px #6b0f0f}}
-  @keyframes donYan{0%,49%{background:#0ea5e9;box-shadow:0 0 24px #7dd3fc}50%,100%{background:#082f49;box-shadow:0 0 4px #082f49}}
+  @keyframes gokkusagi{to{background-position:300% 0}}
+  @keyframes doluYan{0%,49%{background:#0ea5e9;box-shadow:0 0 24px #7dd3fc}50%,100%{background:#082f49;box-shadow:0 0 4px #082f49}}
   #hafta{max-width:1220px;margin:14px auto 6px;background:var(--card);border-radius:22px;padding:14px 16px}
   #hafta:empty{display:none}
   #hafta h3{margin:0 0 10px 4px;font-size:14px}
@@ -63,7 +64,7 @@
 </head>
 <body>
 <div class="banner" id="aidat" hidden><span class="em">💸</span><div><div class="bs">AİDAT UNUTMA!</div><div class="al" id="aidatAlt"></div></div><span class="em">💸</span></div>
-<div class="banner" id="don" hidden><span class="em">❄️</span><div><div class="bs">DON İHTİMALİ!</div><div class="al" id="donAlt"></div></div><span class="em">❄️</span></div>
+<div class="banner" id="dolu" hidden><span class="em">🧊</span><div><div class="bs">DOLU İHTİMALİ!</div><div class="al" id="doluAlt"></div></div><span class="em">🧊</span></div>
 <header>
   <h1>☔ YAĞMUR PANOSU</h1>
   <select id="ilce"><option>Bölge seç</option></select>
@@ -90,7 +91,7 @@
 
 <script>
 // ------------------------------------------------------------ ayarlar
-const VARSAYILAN="Kadıköy", YENILEME_DK=15, SAAT_SAYISI=12, ESIK=50, DON_ESIK=2;
+const VARSAYILAN="Kadıköy", YENILEME_DK=15, SAAT_SAYISI=12, ESIK=50;
 const GEOCODE="https://geocoding-api.open-meteo.com/v1/search";
 const FORECAST="https://api.open-meteo.com/v1/forecast";
 const HAVA={0:"Açık",1:"Çoğunlukla açık",2:"Parçalı bulutlu",3:"Kapalı",45:"Sisli",48:"Kırağılı sis",
@@ -119,7 +120,7 @@ for(const k in ILCELER) ILCE_ARAMA[duz(k)]=[ILCELER[k][0],ILCELER[k][1],k+", İs
 
 // ------------------------------------------------------------ yardımcılar
 const d={sehir:"…",c:null,saatler:[],bugun:[],simdi:0,bolge:{},haritaSaat:0,yanip:false,uyari:null};
-let konum=null,zamanlayici=null,sonUyari=null,sonDon=null;
+let konum=null,zamanlayici=null,sonUyari=null,sonDolu=null;
 const $=id=>document.getElementById(id);
 
 function mix(a,b,t){
@@ -206,16 +207,15 @@ function uyariHesapla(c,saatler){
     alt:`Önümüzdeki ${SAAT_SAYISI} saat sakin`,anahtar:null};
 }
 
-function donHesapla(v){
-  const s=saatlik(v,24).filter(x=>x.temp!=null&&x.temp<=DON_ESIK);
-  if(!s.length)return null;
-  return{ilk:s[0],en:s.reduce((a,b)=>b.temp<a.temp?b:a)};
+function doluHesapla(v){
+  const s=saatlik(v,24).filter(x=>DOLU.has(x.kod));
+  return s.length?{ilk:s[0]}:null;
 }
-function cizDon(){
-  const el=$("don"), z=d.don;
+function cizDolu(){
+  const el=$("dolu"), z=d.dolu;
   if(!z){el.hidden=true;return;}
   const yarin=z.ilk.t.slice(0,10)!==d.c.time.slice(0,10)?"yarın ":"";
-  $("donAlt").textContent=`${yarin}${z.ilk.h}:00 civarı • en düşük ${Math.round(z.en.temp)}° • buzlanma riski: araç camı, bitkiler, kaygan yollar`;
+  $("doluAlt").textContent=`${yarin}${z.ilk.h}:00 civarı • arabayı ört, içeride kal, camlardan uzak dur`;
   el.hidden=false;
 }
 function aidatKontrol(){
@@ -328,7 +328,7 @@ function cizHarita(){
 }
 function hata(mesaj){
   d.uyari={baslik:"Hava durumu alınamadı",alt:mesaj,renk:"#fb923c",yazi:"#10142a",emoji:"⚠️",panik:false,anahtar:null};
-  ["hero","temp","tiles","hafta"].forEach(k=>$(k).innerHTML=""); $("don").hidden=true; cizUyari();
+  ["hero","temp","tiles","hafta"].forEach(k=>$(k).innerHTML=""); $("dolu").hidden=true; cizUyari();
 }
 
 // ------------------------------------------------------------ uyarı sesi / bildirim
@@ -347,14 +347,14 @@ document.addEventListener("click",sesAc,{once:true});
 function goster(sehir,v){
   d.sehir=sehir; d.c=v.current; d.saatler=saatlik(v); d.bugun=bugunSicaklik(v);
   d.simdi=+v.current.time.slice(11,13); d.uyari=uyariHesapla(d.c,d.saatler);
-  d.gunluk=v.daily; d.don=donHesapla(v);
-  cizHero(); cizUyari(); cizSaat(); cizSicaklik(); cizHarita(); cizDon(); cizHafta(); aidatKontrol();
-  const dk=d.don?"don"+d.don.ilk.t:null;
-  if(dk&&dk!==sonDon){
+  d.gunluk=v.daily; d.dolu=doluHesapla(v);
+  cizHero(); cizUyari(); cizSaat(); cizSicaklik(); cizHarita(); cizDolu(); cizHafta(); aidatKontrol();
+  const dk=d.dolu?"dolu"+d.dolu.ilk.t:null;
+  if(dk&&dk!==sonDolu){
     bip();
-    if("Notification" in window&&Notification.permission==="granted")new Notification("DON İHTİMALİ!",{body:$("donAlt").textContent});
+    if("Notification" in window&&Notification.permission==="granted")new Notification("DOLU İHTİMALİ!",{body:$("doluAlt").textContent});
   }
-  sonDon=dk;
+  sonDolu=dk;
   const a=d.uyari.anahtar;
   if(a&&a!==sonUyari){
     bip();
